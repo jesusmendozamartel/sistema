@@ -42,9 +42,11 @@ INSTALLED_APPS = [
     'apps.maestros',
     'rest_framework',
     'drf_spectacular',
+    'corsheaders',
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -145,18 +147,29 @@ REST_FRAMEWORK = {
     ),
 
     'DEFAULT_PAGINATION_CLASS':
-        'rest_framework.pagination.PageNumberPagination',
+        'rest_framework.pagination.PageNumberPagination','PAGE_SIZE': 10,
 
-    'PAGE_SIZE': 10,
+    'DEFAULT_FILTER_BACKENDS': [
+        'rest_framework.filters.SearchFilter'
+    ],
+    
 }
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Sistema API',
     'DESCRIPTION': 'API de aprendizaje Django + DRF + PostgreSQL',
     'VERSION': '1.0.0',
+
+    'SWAGGER_UI_SETTINGS': {
+        'persistAuthorization': True,
+    },
 }
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
 }
+
+CORS_ALLOWED_ORIGINS = [
+    'http://localhost:5173',
+]
