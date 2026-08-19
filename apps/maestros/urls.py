@@ -1,13 +1,32 @@
 from django.urls import path
+from rest_framework.routers import DefaultRouter
 
-from .views import DepartamentoListAPIView
+from .views import (
+    DepartamentoViewSet,
+    EmpleadoViewSet,
+    UsuarioActualAPIView,
+)
 
-urlpatterns = [
+router = DefaultRouter()
+
+router.register(
+    'departamentos',
+    DepartamentoViewSet,
+    basename='departamento'
+)
+
+router.register(
+    'empleados',
+    EmpleadoViewSet,
+    basename='empleado'
+)
+
+urlpatterns = router.urls + [
 
     path(
-        'departamentos/',
-        DepartamentoListAPIView.as_view(),
-        name='departamentos'
+        'me/',
+        UsuarioActualAPIView.as_view(),
+        name='usuario_actual'
     ),
 
 ]
