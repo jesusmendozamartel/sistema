@@ -30,30 +30,131 @@ DEBUG = True
 ALLOWED_HOSTS = ['*']
 
 
-# Application definition
-
+# APLICACIONES INSTALADAS EN EL PROYECTO
+#
+# Django no carga automáticamente todos los paquetes Python que existen en
+# el entorno. Esta lista le indica qué aplicaciones forman parte del proyecto.
+# Una app Django suele agrupar una responsabilidad concreta: por ejemplo,
+# usuarios, facturación o, en este caso, datos maestros.
+#
+# Las cadenas son rutas Python separadas por puntos. Por ejemplo,
+# 'apps.maestros' apunta al paquete apps/maestros/. Si una app tiene una
+# clase AppConfig con configuración propia, también se puede registrar su
+# ruta completa, como 'apps.maestros.apps.MaestrosConfig'.
+#
+# Al iniciar, Django usa estas apps para descubrir modelos, migraciones,
+# comandos de administración, señales y configuraciones. Registrarlas NO
+# crea por sí solo endpoints HTTP: para una API también hacen falta vistas
+# y rutas. Las dependencias deben estar instaladas desde requirements.txt.
 INSTALLED_APPS = [
+    # ----------------------------------------------------------------------
+    # APLICACIONES INTEGRADAS DE DJANGO
+    # El prefijo django.contrib indica que vienen con Django.
+    # ----------------------------------------------------------------------
     'django.contrib.admin',
+    # Panel de administración disponible en /admin/. Permite gestionar
+    # registros sin crear una pantalla propia en React. Para que un modelo
+    # aparezca allí, normalmente también se registra en apps/maestros/admin.py.
+
     'django.contrib.auth',
+    # Sistema de autenticación: usuarios, contraseñas con hash, grupos y
+    # permisos. Simple JWT usa los usuarios de Django para comprobar las
+    # credenciales enviadas a /api/token/.
+
     'django.contrib.contenttypes',
+    # Mantiene en la base de datos un registro de los modelos instalados.
+    # Lo usan, entre otras cosas, el sistema de permisos y el admin. Suele
+    # dejarse instalado junto con auth y admin.
+
     'django.contrib.sessions',
+    # Permite guardar datos de sesión entre solicitudes del navegador. El
+    # admin tradicional de Django usa sesiones; la API del frontend usa JWT.
+
     'django.contrib.messages',
+    # Sistema de avisos temporales para páginas renderizadas por Django,
+    # por ejemplo mensajes de éxito o error en el panel admin.
+
     'django.contrib.staticfiles',
+    # Encuentra y sirve archivos estáticos durante desarrollo (CSS, JS,
+    # imágenes). No es lo mismo que los datos JSON ni que los archivos que
+    # React sirve mediante Vite.
+
+    # ----------------------------------------------------------------------
+    # APLICACIÓN DE ESTE PROYECTO
+    # ----------------------------------------------------------------------
     'apps.maestros',
+    # Código propio en apps/maestros/: modelos Departamento, Cargo y
+    # Empleado, migraciones, serializers, vistas, rutas y registro del admin.
+    # Su AppConfig está en apps/maestros/apps.py.
+
+    # ----------------------------------------------------------------------
+    # APLICACIONES DE TERCEROS (paquetes instalados desde requirements.txt)
+    # ----------------------------------------------------------------------
     'rest_framework',
+    # Django REST Framework (DRF). Añade herramientas para construir APIs:
+    # APIView/ViewSet, serializers, permisos, autenticación, paginación y
+    # respuestas JSON. Ejemplo de uso en apps/maestros/views.py.
+
     'drf_spectacular',
+    # Inspecciona las vistas y rutas DRF para generar un esquema OpenAPI.
+    # En config/urls.py se publica ese esquema en /api/schema/ y se muestra
+    # con Swagger UI (/api/docs/) o ReDoc (/api/redoc/). La configuración,
+    # el título y la descripción están en SPECTACULAR_SETTINGS.
+
+    'drf_spectacular_sidecar',
+    # Recursos estáticos locales de Swagger UI y ReDoc. Al usarlos, la
+    # interfaz no depende de descargar su JavaScript desde un CDN externo.
+
     'corsheaders',
+    # Añade soporte para CORS (Cross-Origin Resource Sharing). El navegador
+    # aplica esta política cuando React y Django tienen distinto origen,
+    # por ejemplo localhost:5173 y 127.0.0.1:8000. También requiere el
+    # CorsMiddleware en MIDDLEWARE y los orígenes permitidos más abajo.
 ]
 
+# MIDDLEWARE: capas que procesan las solicitudes y respuestas HTTP.
+#
+# Una solicitud pasa por estas capas de arriba hacia abajo antes de llegar
+# a la vista. La respuesta vuelve por las capas en orden inverso. Cada capa
+# puede agregar información, aplicar una comprobación o modificar la respuesta.
+# El orden importa: por ejemplo, AuthenticationMiddleware necesita que
+# SessionMiddleware haya preparado antes la sesión.
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
+    # Añade los encabezados CORS para que el navegador pueda aceptar las
+    # respuestas del backend cuando React está en otro origen. Debe ir antes
+    # de CommonMiddleware para responder correctamente también a solicitudes
+    # CORS de comprobación previa (preflight).
+
     'django.middleware.security.SecurityMiddleware',
+    # Aplica medidas de seguridad a las respuestas, según la configuración:
+    # por ejemplo, redirección HTTPS y encabezados de seguridad.
+
     'django.contrib.sessions.middleware.SessionMiddleware',
+    # Lee la cookie de sesión y pone la sesión disponible en request.session.
+    # Otras capas, como AuthenticationMiddleware, dependen de esta información.
+
     'django.middleware.common.CommonMiddleware',
+    # Funciones HTTP comunes, como normalizar URLs y gestionar algunas
+    # redirecciones según la configuración de Django.
+
     'django.middleware.csrf.CsrfViewMiddleware',
+    # Comprueba el token CSRF en solicitudes que pueden cambiar datos cuando
+    # se usa autenticación basada en cookies/sesiones. Ayuda a evitar que otro
+    # sitio envíe acciones en nombre de un usuario conectado.
+
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Usa la sesión para identificar al usuario y lo expone como request.user.
+    # Por eso va después de SessionMiddleware. DRF/JWT también puede autenticar
+    # una petición API mediante sus clases de autenticación configuradas.
+
     'django.contrib.messages.middleware.MessageMiddleware',
+    # Habilita request.messages para guardar avisos temporales entre páginas,
+    # usado sobre todo por el admin y vistas HTML de Django.
+
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Añade X-Frame-Options a las respuestas para controlar si otro sitio
+    # puede incrustar la página en un <iframe>, mitigando clickjacking.
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -155,11 +256,22 @@ REST_FRAMEWORK = {
     
 }
 
+# Metadatos que drf-spectacular incluye en el esquema OpenAPI y muestra
+# en las interfaces Swagger y ReDoc.
 SPECTACULAR_SETTINGS = {
+    # Nombre visible de la API en la documentación.
     'TITLE': 'Sistema API',
+    # Descripción general que aparece junto a las operaciones documentadas.
     'DESCRIPTION': 'API de aprendizaje Django + DRF + PostgreSQL',
+    # Versión de la API (la versión de la documentación, no la de Django).
     'VERSION': '1.0.0',
 
+    # Indica a drf-spectacular que cargue el JavaScript de ReDoc desde
+    # drf-spectacular-sidecar/staticfiles, en vez de usar jsDelivr.
+    'REDOC_DIST': 'SIDECAR',
+
+    # Opciones propias de Swagger UI. Conserva la autorización ingresada
+    # al navegar entre operaciones; ReDoc usa el mismo esquema OpenAPI.
     'SWAGGER_UI_SETTINGS': {
         'persistAuthorization': True,
     },

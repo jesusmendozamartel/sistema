@@ -3,6 +3,7 @@ from django.urls import path, include
 
 from drf_spectacular.views import (
     SpectacularAPIView,
+    SpectacularRedocView,
     SpectacularSwaggerView,
 )
 
@@ -35,18 +36,31 @@ urlpatterns = [
         name='token_refresh'
     ),
 
+    # Esquema OpenAPI en formato JSON/YAML. Swagger y ReDoc consultan
+    # este endpoint para conocer las rutas, parámetros y respuestas de la API.
     path(
         'api/schema/',
         SpectacularAPIView.as_view(),
         name='schema'
     ),
 
+    # Interfaz interactiva Swagger UI: permite explorar y probar operaciones.
     path(
         'api/docs/',
         SpectacularSwaggerView.as_view(
             url_name='schema'
         ),
         name='swagger-ui'
+    ),
+
+    # Interfaz ReDoc: presenta la misma especificación OpenAPI con un diseño
+    # orientado a leer y navegar la referencia de la API.
+    path(
+        'api/redoc/',
+        SpectacularRedocView.as_view(
+            url_name='schema'
+        ),
+        name='redoc'
     ),
 
 ]
